@@ -1,33 +1,32 @@
-# Electric train · Constrained trajectory tracking
+# Optimal control of an electric train
 
-How much of a one-metre initial error can time-varying feedback recover with a 2 A current limit?
+**Nikolaos Kordas · NTUA · Advanced Control Systems**
 
-![Position, speed and current](assets/result.png)
+I studied how an electric train could travel 10 m in 10 s and come to rest, with motor current limited to ±2 A in the trajectory optimization. The question that interested me was what would happen if the train started one metre behind its planned position.
 
-| Run | Final position (m) | Final velocity (m/s) |
-|---|---:|---:|
-| Nominal | 9.992845 | 0.002337 |
-| Offset, open loop | 8.992845 | 0.002337 |
-| Offset, TVLQR | 9.992844 | 0.002398 |
+[MATLAB implementation](coursework/train/train.m) · [Simulink model](coursework/train/lqr.slx)
 
-## Method
+![Block diagram embedded in the original train model](assets/original-model.png)
 
-The plant follows ds/dt = v and dv/dt = u − 0.5v − 0.1v². Over ten seconds, minimize the integral of 10vu + 0.3u² plus 1000((s(T)−10)² + v(T)²). The targets are soft. Pontryagin stationarity gives the clipped current −(10v + pᵥ)/0.6. A two-point boundary-value solver determines state and costate trajectories.
+## What the starting error showed
 
-Linearize about the nominal trajectory, integrate the Riccati equation backwards with Q = 4I, R = 2 and P(T) = 40I, then clamp combined feedforward and feedback current. Electrical resistance remains 0.3 throughout. Local feedback has no global optimality guarantee.
+The assignment specified the motor model, drag terms and cost. I derived the state and costate equations using Pontryagin’s minimum principle and solved the boundary-value problem with MATLAB’s `bvp4c`.
 
-Run `validate_train` in MATLAB for independent bvp4c and ode45 replay. Tests check boundary residuals, nonlinear forward replay and four initial offsets. The 2 µm numerical tolerance checks solver consistency within this idealized model.
+When I replayed the same current from a different starting position, the train kept the one-metre offset. The acceleration depends on speed and current, so changing position alone leaves the speed history unchanged. I then linearized the dynamics along the nominal trajectory, integrated the Riccati equation backwards and used the time-varying gains in Simulink.
 
-Adapted from Nikolaos Kordas’s individual NTUA exercise. The plant and objective came from the assignment. The revision separates design and replay, fixes resistance reuse and limits total current.
+## Inspect the original work
 
-## Reproduce locally
+Start MATLAB in [coursework/train](coursework/train/) with a fresh workspace. The script clears variables and closes figures. Run the entire script before opening the model so that the gain tables and nominal inputs are available.
 
-Tested on Linux with Python 3.13.5. From this repository in a clean virtual environment, run
-
-```bash
-python -m pip install -r requirements.txt
-python -m unittest -v
-python demo.py
+```matlab
+train
+open_system('lqr.slx')
 ```
 
-The demo prints numerical results and regenerates plots in `assets/`. The workflow runs the Python checks only. Course handouts and starter packages are excluded. The code, tests and documentation in this revision were developed with Codex assistance.
+The [preliminary exercises](coursework/) cover [minimum-time switching](coursework/problem1/), [a boundary-value problem](coursework/problem2/) and [time-varying optimal control](coursework/problem3/). Open each from its own directory. Two models share the name `simulation.slx`, so close one before opening the other. The preliminary LQR example requires Control System Toolbox.
+
+## What I would revisit
+
+The submitted script reuses `R` for electrical resistance (0.3) and feedback weight (2). The final calculation of `u_nom` therefore uses the feedback weight. The diagram also lacks a final limit on combined current. These files preserve the submission unchanged. The saved model alone does not reproduce every initial condition studied in the report.
+
+[Later numerical replay with Codex assistance](REPLAY.md) documents a separate implementation and its results. Those plots were generated in Python.
