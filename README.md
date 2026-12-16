@@ -14,6 +14,10 @@ The assignment specified the motor model, drag terms and cost. I derived the sta
 
 When I replayed the same current from a different starting position, the train kept the one-metre offset. The acceleration depends on speed and current, so changing position alone leaves the speed history unchanged. I then linearized the dynamics along the nominal trajectory, integrated the Riccati equation backwards and used the time-varying gains in Simulink.
 
+![Open-loop offset](assets/report/t002.png)
+
+[All original report figures](FIGURES.md)
+
 ## Inspect the original work
 
 Start MATLAB in [coursework/train](coursework/train/) with a fresh workspace. The script clears variables and closes figures. Run the entire script before opening the model so that the gain tables and nominal inputs are available.
